@@ -32,7 +32,7 @@ class CopySiteFromParent implements ShouldQueue
     public function handle(): void
     {
         Log::info('Deploying site '.$this->site->name.' to '.$this->site->domain);
-        $process = Ssh::create($this->site->parent->username, $this->site->parent->hosting->connectionIp())
+        $process = Ssh::create($this->site->parent->username, $this->site->parent->hosting->connectionIp(), $this->site->parent->hosting->sshPort())
             ->usePrivateKey(Hosting::sshPrivateKeyPath() ?? Storage::disk('local')->path('HOTASH'))
             ->disablePasswordAuthentication()
             ->disableStrictHostKeyChecking()
