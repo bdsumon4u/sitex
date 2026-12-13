@@ -77,7 +77,11 @@ class Site extends Model
             return $this->directory ?? $this->domain;
         }
 
-        return '/home/'.$this->username.'/htdocs/'.($this->directory ?? $this->domain);
+        $directory = ($this->directory && $this->directory !== 'public_html')
+            ? $this->directory
+            : $this->domain;
+
+        return '/home/'.$this->username.'/htdocs/'.$directory;
     }
 
     public function getPrefixedDatabaseNameAttribute(): string

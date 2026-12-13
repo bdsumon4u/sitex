@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Enums\HostingProvider;
 use App\Enums\SiteStatus;
 use App\Models\Hosting;
 use App\Models\Site;
@@ -53,6 +54,10 @@ class MigrateSite implements ShouldQueue
         $siteOnTarget->id = $this->site->id;
         $siteOnTarget->hosting_id = $this->targetHosting->id;
         $siteOnTarget->setRelation('hosting', $this->targetHosting);
+
+        if ($this->targetHosting->provider() === HostingProvider::CloudPanel) {
+            $siteOnTarget->directory = $this->site->domain;
+        }
 
         try {
             $resolver = app(HostingProviderResolver::class);
@@ -144,10 +149,17 @@ class MigrateSite implements ShouldQueue
             ]);
         }
 
-        $this->site->update([
+        $updateData = [
             'hosting_id' => $this->targetHosting->id,
             'status' => SiteStatus::SITE_ACTIVE,
-        ]);
+        ];
+
+        if ($this->targetHosting->provider() === HostingProvider::CloudPanel) {
+            $updateData['directory'] = $this->site->domain;
+            $updateData['site_user'] = $siteOnTarget->username;
+        }
+
+        $this->site->update($updateData);
 
         try {
             $this->site->refresh();

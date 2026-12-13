@@ -28,7 +28,7 @@ class CloudPanelProvider implements HasSiteUser, HostingProviderContract
             $this->runRootCommand($site->hosting, sprintf(
                 'clpctl site:add:php --domainName=%s --phpVersion=8.4 --vhostTemplate=%s --siteUser=%s --siteUserPassword=%s',
                 $this->escape($site->domain),
-                $this->escape('Laravel 12'),
+                $this->escape('Generic'),
                 $this->escape($this->getSiteUser($site)),
                 $this->escape($this->getSitePassword($site))
             ));
