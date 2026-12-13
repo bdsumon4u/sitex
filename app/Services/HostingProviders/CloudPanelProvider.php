@@ -176,6 +176,7 @@ class CloudPanelProvider implements HasSiteUser, HostingProviderContract
             ->usePrivateKey(Hosting::sshPrivateKeyPath() ?? Storage::disk('local')->path('HOTASH'))
             ->disablePasswordAuthentication()
             ->disableStrictHostKeyChecking()
+            ->addExtraOption('-o ConnectTimeout=15')
             ->usePort($hosting->sshPort())
             ->setTimeout(60)
             ->execute([$command]);
@@ -306,6 +307,7 @@ class CloudPanelProvider implements HasSiteUser, HostingProviderContract
             ->usePrivateKey(Hosting::sshPrivateKeyPath() ?? Storage::disk('local')->path('HOTASH'))
             ->disablePasswordAuthentication()
             ->disableStrictHostKeyChecking()
+            ->addExtraOption('-o ConnectTimeout=15')
             ->usePort($hosting->sshPort())
             ->setTimeout(120)
             ->execute([$command]);
