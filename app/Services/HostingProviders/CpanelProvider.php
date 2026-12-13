@@ -172,6 +172,7 @@ class CpanelProvider implements HasEmailSupport, HostingProvider, NeedsSshAuthor
         $response = Http::withHeader('Authorization', "cpanel {$hosting->username}:{$hosting->token}")
             ->acceptJson()
             ->withoutVerifying()
+            ->timeout(90)
             ->throw()
             ->get($endpoint, [
                 'api.version' => 1,
