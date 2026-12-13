@@ -38,6 +38,7 @@ class Hosting extends Model
         return [
             'organization_id' => 'integer',
             'server_id' => 'integer',
+            'cloudflare_account_id' => 'integer',
             'provider' => HostingProvider::class,
             'ip' => 'string',
             'password' => 'encrypted',
@@ -73,6 +74,19 @@ class Hosting extends Model
     public function server(): BelongsTo
     {
         return $this->belongsTo(Server::class);
+    }
+
+    public function cloudflareAccount(): BelongsTo
+    {
+        return $this->belongsTo(CloudflareAccount::class);
+    }
+
+    public function getNameWithIpAttribute(): string
+    {
+        $label = $this->domain ?: 'Hosting #'.$this->id;
+        $ip = $this->ip;
+
+        return $ip ? "{$label} ({$ip})" : $label;
     }
 
     public function sites(): HasMany

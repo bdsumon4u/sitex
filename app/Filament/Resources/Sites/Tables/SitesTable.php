@@ -12,6 +12,7 @@ use App\Filament\Resources\Sites\Tables\Actions\SiteDeleteAction;
 use App\Filament\Resources\Sites\Tables\Actions\SiteEnvEditorAction;
 use App\Filament\Resources\Sites\Tables\Actions\SiteMaintenanceDownAction;
 use App\Filament\Resources\Sites\Tables\Actions\SiteMaintenanceUpAction;
+use App\Filament\Resources\Sites\Tables\Actions\SiteMigrateAction;
 use App\Filament\Resources\Sites\Tables\Actions\SiteRedeployAction;
 use App\Filament\Resources\Sites\Tables\Actions\SiteUpdateAction;
 use Filament\Actions\ActionGroup;
@@ -112,6 +113,7 @@ class SitesTable
                     SiteRedeployAction::make(),
                     SiteUpdateAction::make(),
                     ForceUpdateAction::make(),
+                    SiteMigrateAction::make(),
                     EditAction::make(),
                     SiteDeleteAction::make(),
                 ])

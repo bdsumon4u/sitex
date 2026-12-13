@@ -3,6 +3,7 @@
 namespace App\Filament\Admin\Resources\Hostings\Pages;
 
 use App\Filament\Admin\Resources\Hostings\HostingResource;
+use App\Filament\Admin\Resources\Hostings\Pages\Actions\CopyCloudPanelSetupCommandAction;
 use App\Filament\Resources\Sites\Pages\Actions\CopySshPubKeyAction;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
@@ -15,6 +16,7 @@ class ListHostings extends ListRecords
     {
         return [
             CreateAction::make(),
+            CopyCloudPanelSetupCommandAction::make(),
             CopySshPubKeyAction::make(),
         ];
     }

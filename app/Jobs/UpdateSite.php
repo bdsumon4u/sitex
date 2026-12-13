@@ -34,10 +34,11 @@ class UpdateSite implements ShouldQueue
         try {
             $this->site->hosting->copySshKey();
             Log::info('Updating site '.$this->site->name.' on '.$this->site->domain);
-            $process = Ssh::create($this->site->hosting->username, $this->site->hosting->connectionIp())
+            $process = Ssh::create($this->site->username, $this->site->hosting->connectionIp())
                 ->usePrivateKey(Hosting::sshPrivateKeyPath() ?? Storage::disk('local')->path('HOTASH'))
                 ->disablePasswordAuthentication()
                 ->disableStrictHostKeyChecking()
+                ->usePort($this->site->hosting->sshPort())
                 ->setTimeout(700)
                 ->execute([
                     'cd '.$this->site->full_directory,

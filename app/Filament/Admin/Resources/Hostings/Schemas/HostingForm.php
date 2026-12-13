@@ -29,6 +29,7 @@ class HostingForm
                     ->afterStateUpdated(function (Set $set, Get $get, $livewire): void {
                         $livewire->form->fill([
                             'provider' => $get('provider'),
+                            'username' => self::resolvedProvider($get) === HostingProvider::CloudPanel->value ? 'sitex' : null,
                             'ftp_port' => Hosting::DEFAULT_FTP_PORT,
                             'ssh_port' => Hosting::DEFAULT_SSH_PORT,
                             'site_limit' => Hosting::DEFAULT_SITE_LIMIT,
@@ -65,9 +66,12 @@ class HostingForm
                     ->label(fn (Get $get): string => self::resolvedProvider($get) === HostingProvider::Cpanel->value ? 'Domain' : 'Hostname')
                     ->required(),
                 TextInput::make('username')
-                    ->required()
+                    ->required(fn (Get $get): bool => self::resolvedProvider($get) === HostingProvider::Cpanel->value)
+                    ->default(fn (Get $get): ?string => self::resolvedProvider($get) === HostingProvider::CloudPanel->value ? 'sitex' : null)
                     ->minLength(2)
-                    ->visible(fn (Get $get): bool => self::resolvedProvider($get) === HostingProvider::Cpanel->value),
+                    ->helperText(fn (Get $get): ?string => self::resolvedProvider($get) === HostingProvider::CloudPanel->value
+                        ? 'Use "sitex" (non-root sudo user) or "root" for CloudPanel.'
+                        : null),
                 TextInput::make('password')
                     ->password()
                     ->required()
@@ -92,6 +96,13 @@ class HostingForm
                     ->native(false)
                     ->displayFormat('M j, Y')
                     ->nullable(),
+                Select::make('cloudflare_account_id')
+                    ->label('Cloudflare Account')
+                    ->relationship('cloudflareAccount', 'name')
+                    ->searchable()
+                    ->preload()
+                    ->nullable()
+                    ->helperText('Optional override. Falls back to Server or default Cloudflare account.'),
             ])
             ->columns(3);
     }

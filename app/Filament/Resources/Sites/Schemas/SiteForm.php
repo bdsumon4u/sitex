@@ -342,6 +342,17 @@ class SiteForm
             ->nullable();
     }
 
+    protected static function cloudflareAccountField(string $statePrefix = ''): Component
+    {
+        return Select::make('cloudflare_account_id')
+            ->label(__('Cloudflare Account'))
+            ->relationship('cloudflareAccount', 'name')
+            ->searchable()
+            ->preload()
+            ->nullable()
+            ->helperText(__('Optional override. Falls back to Hosting, Server, or default Cloudflare account.'));
+    }
+
     public static function configure(Schema $schema): Schema
     {
         return $schema
@@ -356,6 +367,8 @@ class SiteForm
                     self::directoryField(),
                     self::renewDateField(),
                     self::renewPriceField(),
+                    self::cloudflareAccountField()
+                        ->columnSpanFull(),
                 ])
                     ->dense()
                     ->columns(2)

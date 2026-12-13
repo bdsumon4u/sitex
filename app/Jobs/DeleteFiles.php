@@ -44,7 +44,7 @@ class DeleteFiles implements ShouldQueue
             ]);
 
             $deleteCommand = 'rm -rf '.escapeshellarg($this->site->full_directory);
-            $process = Ssh::create($this->site->hosting->username, $this->site->hosting->connectionIp())
+            $process = Ssh::create($this->site->username, $this->site->hosting->connectionIp())
                 ->usePrivateKey(Hosting::sshPrivateKeyPath() ?? Storage::disk('local')->path('HOTASH'))
                 ->disablePasswordAuthentication()
                 ->disableStrictHostKeyChecking()

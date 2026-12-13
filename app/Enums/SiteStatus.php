@@ -19,6 +19,8 @@ enum SiteStatus: string implements HasColor, HasIcon, HasLabel
     case DELETING = 'deleting';
     case DELETED = 'deleted';
     case DELETE_FAILED = 'delete_failed';
+    case MIGRATING = 'migrating';
+    case MIGRATE_FAILED = 'migrate_failed';
 
     public function getLabel(): string
     {
@@ -34,6 +36,8 @@ enum SiteStatus: string implements HasColor, HasIcon, HasLabel
             self::DELETING => 'Deleting',
             self::DELETED => 'Deleted',
             self::DELETE_FAILED => 'Delete Failed',
+            self::MIGRATING => 'Migrating',
+            self::MIGRATE_FAILED => 'Migrate Failed',
         };
     }
 
@@ -51,6 +55,8 @@ enum SiteStatus: string implements HasColor, HasIcon, HasLabel
             self::DELETING => 'heroicon-o-trash',
             self::DELETED => 'heroicon-o-check-circle',
             self::DELETE_FAILED => 'heroicon-o-exclamation-circle',
+            self::MIGRATING => 'heroicon-o-arrow-right-circle',
+            self::MIGRATE_FAILED => 'heroicon-o-exclamation-circle',
         };
     }
 
@@ -68,6 +74,8 @@ enum SiteStatus: string implements HasColor, HasIcon, HasLabel
             self::DELETING => 'warning',
             self::DELETED => 'danger',
             self::DELETE_FAILED => 'danger',
+            self::MIGRATING => 'info',
+            self::MIGRATE_FAILED => 'danger',
         };
     }
 }

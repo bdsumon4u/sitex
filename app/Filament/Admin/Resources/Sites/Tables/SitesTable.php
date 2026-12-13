@@ -3,6 +3,7 @@
 namespace App\Filament\Admin\Resources\Sites\Tables;
 
 use App\Filament\Admin\Resources\Sites\SiteResource;
+use App\Filament\Admin\Resources\Sites\Tables\Actions\BulkSiteMigrateAction;
 use App\Filament\Admin\Resources\Sites\Tables\Actions\BulkSiteUpdateAction;
 use App\Filament\Exports\SiteExporter;
 use App\Filament\Resources\Sites\Tables\Actions\BulkSiteMaintenanceDownAction;
@@ -48,6 +49,7 @@ class SitesTable extends BaseSitesTable
                     ExportBulkAction::make()
                         ->exporter(SiteExporter::class),
                     BulkSiteUpdateAction::make(),
+                    BulkSiteMigrateAction::make(),
                     BulkSiteMaintenanceDownAction::make(),
                     BulkSiteMaintenanceUpAction::make(),
                 ]),

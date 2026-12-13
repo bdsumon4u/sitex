@@ -45,7 +45,7 @@ class RunRemoteArtisanMaintenance implements ShouldQueue
             'command' => $artisanLine,
         ]);
 
-        $process = Ssh::create($site->hosting->username, $site->hosting->connectionIp())
+        $process = Ssh::create($site->username, $site->hosting->connectionIp())
             ->usePrivateKey(Hosting::sshPrivateKeyPath() ?? Storage::disk('local')->path('HOTASH'))
             ->disablePasswordAuthentication()
             ->disableStrictHostKeyChecking()

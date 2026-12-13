@@ -32,10 +32,11 @@ class ForceUpdate implements ShouldQueue
 
         try {
             $this->site->hosting->copySshKey();
-            $process = Ssh::create($this->site->hosting->username, $this->site->hosting->connectionIp())
+            $process = Ssh::create($this->site->username, $this->site->hosting->connectionIp())
                 ->usePrivateKey(Hosting::sshPrivateKeyPath() ?? Storage::disk('local')->path('HOTASH'))
                 ->disablePasswordAuthentication()
                 ->disableStrictHostKeyChecking()
+                ->usePort($this->site->hosting->sshPort())
                 ->setTimeout(1000)
                 ->execute([
                     'cd '.$this->site->full_directory,
@@ -50,7 +51,7 @@ class ForceUpdate implements ShouldQueue
                     'git clean -fd -e .env -e storage/app/public',
                     'rm -f storage/app/public/.gitignore',
                     'git pull origin "$current_branch"',
-                    'chown -R '.$this->site->username.':'.$this->site->username.' .',
+                    'if [ "$(id -u)" -eq 0 ]; then chown -R '.$this->site->username.':'.$this->site->username.' .; fi',
 
                     // Check and update/add CACHE_DRIVER
                     'grep -q "^CACHE_DRIVER=" .env && sed -i "s/^CACHE_DRIVER=.*/CACHE_DRIVER=database/" .env || echo "CACHE_DRIVER=database" >> .env',

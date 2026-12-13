@@ -32,6 +32,7 @@ class Site extends Model
             'organization_id' => 'integer',
             'parent_id' => 'integer',
             'hosting_id' => 'integer',
+            'cloudflare_account_id' => 'integer',
             'site_user' => 'string',
             'site_password' => 'encrypted',
             'email_password' => 'encrypted',
@@ -51,6 +52,11 @@ class Site extends Model
     public function hosting(): BelongsTo
     {
         return $this->belongsTo(Hosting::class);
+    }
+
+    public function cloudflareAccount(): BelongsTo
+    {
+        return $this->belongsTo(CloudflareAccount::class);
     }
 
     public function allowsRemoteArtisanMaintenance(): bool

@@ -40,6 +40,8 @@ class CloudPanelProvider implements HasSiteUser, HostingProviderContract
                     'hosting_id' => $site->hosting_id,
                 ]);
 
+                $this->authorizeSiteUserSshKey($site);
+
                 return;
             }
 
@@ -50,6 +52,8 @@ class CloudPanelProvider implements HasSiteUser, HostingProviderContract
                         'domain' => $site->domain,
                         'hosting_id' => $site->hosting_id,
                     ]);
+
+                    $this->authorizeSiteUserSshKey($site);
 
                     return;
                 }
@@ -75,6 +79,8 @@ class CloudPanelProvider implements HasSiteUser, HostingProviderContract
             info('CloudPanel domain creation failed: '.$exception->getMessage());
             throw $exception;
         }
+
+        $this->authorizeSiteUserSshKey($site);
     }
 
     public function createOrUpdateDatabaseAndUser(Site $site): void
@@ -161,13 +167,18 @@ class CloudPanelProvider implements HasSiteUser, HostingProviderContract
             throw new UnsupportedHostingOperationException('CloudPanel CLI is available only for cloudpanel hostings.');
         }
 
+        $command = 'test -d '.escapeshellarg($absolutePath);
+        if (! $this->isRootUser($hosting)) {
+            $command = 'sudo -n '.$command;
+        }
+
         $process = Ssh::create((string) ($hosting->username ?: 'root'), $hosting->connectionIp())
             ->usePrivateKey(Hosting::sshPrivateKeyPath() ?? Storage::disk('local')->path('HOTASH'))
             ->disablePasswordAuthentication()
             ->disableStrictHostKeyChecking()
             ->usePort($hosting->sshPort())
             ->setTimeout(60)
-            ->execute(['test -d '.escapeshellarg($absolutePath)]);
+            ->execute([$command]);
 
         return $process->isSuccessful();
     }
@@ -224,12 +235,14 @@ class CloudPanelProvider implements HasSiteUser, HostingProviderContract
         }
 
         $userArg = escapeshellarg($siteUser);
+        $userdelCmd = $this->isRootUser($hosting) ? 'userdel' : 'sudo -n userdel';
         $command = sprintf(
-            'if id -u %1$s >/dev/null 2>&1; then userdel -r %1$s || userdel -rf %1$s || exit 1; fi',
-            $userArg
+            'if id -u %1$s >/dev/null 2>&1; then %2$s -r %1$s || %2$s -rf %1$s || exit 1; fi',
+            $userArg,
+            $userdelCmd
         );
 
-        $this->runRootCommand($hosting, $command, logLabel: 'Executing Linux userdel for CloudPanel site user');
+        $this->runRootCommand($hosting, $command, logLabel: 'Executing Linux userdel for CloudPanel site user', useSudo: false);
     }
 
     private function mayRemoveLinuxSiteUserAccount(Hosting $hosting, string $siteUser): bool
@@ -268,15 +281,24 @@ class CloudPanelProvider implements HasSiteUser, HostingProviderContract
             || str_contains($message, 'This value does not exist');
     }
 
-    private function runRootCommand(Hosting $hosting, string $command, string $logLabel = 'Executing CloudPanel CLI command'): void
-    {
+    private function runRootCommand(
+        Hosting $hosting,
+        string $command,
+        string $logLabel = 'Executing CloudPanel CLI command',
+        bool $useSudo = true,
+    ): void {
         if ($hosting->provider() !== HostingProvider::CloudPanel) {
             throw new UnsupportedHostingOperationException('CloudPanel CLI is available only for cloudpanel hostings.');
+        }
+
+        if ($useSudo && ! $this->isRootUser($hosting)) {
+            $command = 'sudo -n '.$command;
         }
 
         Log::info($logLabel, [
             'hosting_id' => $hosting->id,
             'server_id' => $hosting->server_id,
+            'username' => $hosting->username ?: 'root',
             'command' => $command,
         ]);
 
@@ -301,6 +323,55 @@ class CloudPanelProvider implements HasSiteUser, HostingProviderContract
             'server_id' => $hosting->server_id,
             'output' => trim($process->getOutput()),
         ]);
+    }
+
+    private function isRootUser(Hosting $hosting): bool
+    {
+        return ($hosting->username ?: 'root') === 'root';
+    }
+
+    /**
+     * Authorize the panel's SSH public key for the CloudPanel per-site Linux user
+     * so file transfers and site maintenance can connect directly as siteUser without root.
+     */
+    private function authorizeSiteUserSshKey(Site $site): void
+    {
+        $publicKey = trim((string) Hosting::sshPublicKey());
+        if ($publicKey === '') {
+            Log::warning('Skipping CloudPanel site user SSH key authorization: no local public key found.', [
+                'site_id' => $site->id,
+                'domain' => $site->domain,
+            ]);
+
+            return;
+        }
+
+        $siteUser = $this->getSiteUser($site);
+        $sshDir = '/home/'.$siteUser.'/.ssh';
+        $authFile = $sshDir.'/authorized_keys';
+        $b64Key = base64_encode($publicKey);
+
+        $script = sprintf(
+            'KEY=$(echo %s | base64 -d) && mkdir -p %s && chmod 700 %s && touch %s && chmod 600 %s && (grep -qxF "$KEY" %s || echo "$KEY" >> %s) && chown -R %s:%s %s',
+            escapeshellarg($b64Key),
+            escapeshellarg($sshDir),
+            escapeshellarg($sshDir),
+            escapeshellarg($authFile),
+            escapeshellarg($authFile),
+            escapeshellarg($authFile),
+            escapeshellarg($authFile),
+            escapeshellarg($siteUser),
+            escapeshellarg($siteUser),
+            escapeshellarg($sshDir),
+        );
+
+        $command = 'sh -c '.escapeshellarg($script);
+
+        $this->runRootCommand(
+            $site->hosting,
+            $command,
+            logLabel: 'Authorizing deployment SSH key for CloudPanel site user',
+        );
     }
 
     private function escape(string $value): string
