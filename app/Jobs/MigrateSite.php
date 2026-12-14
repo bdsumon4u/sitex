@@ -120,6 +120,7 @@ class MigrateSite implements ShouldQueue
 
         $output = $process->getOutput();
         $isSuccessful = $process->isSuccessful()
+            || str_contains($output, 'Copy completed successfully')
             || str_contains($output, 'Deployment completed successfully');
 
         Log::info('Migration copy process output:', [
