@@ -143,6 +143,24 @@ class MigrateSite implements ShouldQueue
             throw new \RuntimeException('Migration copy failed: '.$process->getErrorOutput());
         }
 
+        if ($this->targetHosting->provider() === HostingProvider::Cpanel) {
+            try {
+                Ssh::create($siteOnTarget->username, $this->targetHosting->connectionIp())
+                    ->usePrivateKey($keyPath)
+                    ->disablePasswordAuthentication()
+                    ->disableStrictHostKeyChecking()
+                    ->usePort($this->targetHosting->sshPort())
+                    ->setTimeout(30)
+                    ->execute(['chmod 755 '.escapeshellarg($siteOnTarget->full_directory)]);
+            } catch (\Throwable $e) {
+                Log::warning('Could not enforce 755 permission on cPanel target directory', [
+                    'domain' => $this->site->domain,
+                    'directory' => $siteOnTarget->full_directory,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
         try {
             $provider = app(HostingProviderResolver::class)->resolve($sourceHosting);
             $provider->deleteDomain($this->site);

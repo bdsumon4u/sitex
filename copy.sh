@@ -121,6 +121,7 @@ tar \
     mkdir -p '$target_root_dir'
     cd '$target_root_dir'
     tar -xzf -
+    chmod 755 .
 
     # Create Laravel directories that were excluded
     mkdir -p storage/framework/{sessions,views,cache,cache/data,testing}
