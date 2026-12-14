@@ -136,9 +136,28 @@ class CpanelProvider implements HasEmailSupport, HostingProvider, NeedsSshAuthor
                 return;
             }
 
-            $ftp = $hosting->ftp();
-            $ftp->put('.ssh/'.$keyName, $key, 'private');
-            $ftp->put('.ssh/'.$keyName.'.pub', $publicKey, 'private');
+            if (filled($hosting->password)) {
+                $ftp = $hosting->ftp();
+                $ftp->put('.ssh/'.$keyName, $key, 'private');
+                $ftp->put('.ssh/'.$keyName.'.pub', $publicKey, 'private');
+            } else {
+                $this->cpanelApiCall($hosting, 'Fileman', 'mkdir', [
+                    'path' => '.',
+                    'name' => '.ssh',
+                ], 'cpanelresult', usePost: true);
+
+                $this->cpanelApiCall($hosting, 'Fileman', 'savefile', [
+                    'dir' => '.ssh',
+                    'file' => $keyName,
+                    'content' => $key,
+                ], 'cpanelresult', usePost: true);
+
+                $this->cpanelApiCall($hosting, 'Fileman', 'savefile', [
+                    'dir' => '.ssh',
+                    'file' => $keyName.'.pub',
+                    'content' => $publicKey,
+                ], 'cpanelresult', usePost: true);
+            }
 
             Log::info('Importing SSH key for '.$hosting->domain);
             $importResponse = $this->cpanelApiCall($hosting, 'SSH', 'importkey', [
@@ -165,22 +184,44 @@ class CpanelProvider implements HasEmailSupport, HostingProvider, NeedsSshAuthor
         }
     }
 
-    public function cpanelApiCall(Hosting $hosting, string $module, string $action, array $params = [], ?string $key = null): array
-    {
-        $endpoint = "https://{$hosting->connectionIp()}:2083/json-api/cpanel";
+    public function cpanelApiCall(
+        Hosting $hosting,
+        string $module,
+        string $action,
+        array $params = [],
+        ?string $key = null,
+        bool $usePost = false,
+    ): array {
+        $hosting->loadMissing('server');
 
-        $response = Http::withHeader('Authorization', "cpanel {$hosting->username}:{$hosting->token}")
+        if (filled($hosting->token)) {
+            $endpoint = "https://{$hosting->connectionIp()}:2083/json-api/cpanel";
+            $authHeader = "cpanel {$hosting->username}:{$hosting->token}";
+        } elseif (filled($hosting->server?->token)) {
+            $whmUser = $hosting->server->username ?: 'root';
+            $endpoint = "https://{$hosting->connectionIp()}:2087/json-api/cpanel";
+            $authHeader = "whm {$whmUser}:{$hosting->server->token}";
+        } else {
+            throw new \RuntimeException('No cPanel API token or WHM server token configured for hosting '.$hosting->domain);
+        }
+
+        $payload = [
+            'api.version' => 1,
+            'cpanel_jsonapi_func' => $action,
+            'cpanel_jsonapi_user' => $hosting->username,
+            'cpanel_jsonapi_module' => $module,
+            'cpanel_jsonapi_apiversion' => 2,
+        ] + $params;
+
+        $request = Http::withHeader('Authorization', $authHeader)
             ->acceptJson()
             ->withoutVerifying()
-            ->timeout(90)
-            ->throw()
-            ->get($endpoint, [
-                'api.version' => 1,
-                'cpanel_jsonapi_func' => $action,
-                'cpanel_jsonapi_user' => $hosting->username,
-                'cpanel_jsonapi_module' => $module,
-                'cpanel_jsonapi_apiversion' => 2,
-            ] + $params);
+            ->timeout(90);
+
+        $response = ($usePost
+            ? $request->asForm()->post($endpoint, $payload)
+            : $request->get($endpoint, $payload))
+            ->throw();
 
         return optional($response)->json($key, []);
     }

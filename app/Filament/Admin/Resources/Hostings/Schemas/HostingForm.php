@@ -74,10 +74,16 @@ class HostingForm
                         : null),
                 TextInput::make('password')
                     ->password()
-                    ->required()
+                    ->required(fn (Get $get): bool => self::resolvedProvider($get) === HostingProvider::Cpanel->value && blank($get('server_id')))
+                    ->helperText(fn (Get $get): ?string => filled($get('server_id'))
+                        ? 'Optional when WHM server is selected.'
+                        : null)
                     ->visible(fn (Get $get): bool => self::resolvedProvider($get) === HostingProvider::Cpanel->value),
                 TextInput::make('token')
-                    ->required()
+                    ->required(fn (Get $get): bool => self::resolvedProvider($get) === HostingProvider::Cpanel->value && blank($get('server_id')))
+                    ->helperText(fn (Get $get): ?string => filled($get('server_id'))
+                        ? 'Optional when WHM server is selected (falls back to WHM token).'
+                        : null)
                     ->visible(fn (Get $get): bool => self::resolvedProvider($get) === HostingProvider::Cpanel->value),
                 TextInput::make('ftp_port')
                     ->numeric()

@@ -18,7 +18,8 @@ class ServerForm
                 TextInput::make('ip')
                     ->label('IP')
                     ->required(),
-                TextInput::make('username'),
+                TextInput::make('username')
+                    ->default('root'),
                 TextInput::make('password'),
                 TextInput::make('ftp_port')
                     ->numeric()
