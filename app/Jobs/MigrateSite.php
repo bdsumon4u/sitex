@@ -60,6 +60,7 @@ class MigrateSite implements ShouldQueue
         }
 
         try {
+            $this->targetHosting->copySshKey();
             $resolver = app(HostingProviderResolver::class);
             $resolver->resolve($this->targetHosting)->createNewDomain($siteOnTarget);
             $resolver->resolve($this->targetHosting)->createOrUpdateDatabaseAndUser($siteOnTarget);
@@ -72,6 +73,8 @@ class MigrateSite implements ShouldQueue
 
             throw $e;
         }
+
+        $sourceHosting->copySshKey();
 
         $keyPath = Hosting::sshPrivateKeyPath() ?? Storage::disk('local')->path('HOTASH');
         $keyName = basename($keyPath);
