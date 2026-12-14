@@ -43,11 +43,12 @@ class UpdateSite implements ShouldQueue
                 ->execute([
                     'cd '.$this->site->full_directory,
                     'git config --global --add safe.directory "$(pwd)" 2>/dev/null || true',
-                    'remote_name=$(git remote 2>/dev/null | head -n 1 || echo "origin")',
+                    'mkdir -p ~/.ssh && chmod 700 ~/.ssh && ssh-keygen -F github.com >/dev/null 2>&1 || ssh-keyscan -H github.com >> ~/.ssh/known_hosts 2>/dev/null || true',
+                    'if git remote get-url origin >/dev/null 2>&1; then remote_name="origin"; else remote_name=$(git remote 2>/dev/null | head -n 1 || echo "origin"); fi',
                     'git fetch "$remote_name" --prune 2>/dev/null || true',
                     'if git rev-parse --verify "${remote_name}/main" >/dev/null 2>&1; then export SITE_UPDATER_TARGET_COMMIT="${remote_name}/main"; elif git rev-parse --verify "${remote_name}/master" >/dev/null 2>&1; then export SITE_UPDATER_TARGET_COMMIT="${remote_name}/master"; else export SITE_UPDATER_TARGET_COMMIT=$(git rev-parse HEAD 2>/dev/null || echo ""); fi',
                     'export SITE_UPDATER_FORCE_RESET=1',
-                    'if [ -f ./server_deploy.sh ]; then chmod +x ./server_deploy.sh && ./server_deploy.sh; else echo "No deploy script found"; exit 1; fi',
+                    'if [ -f ./server_deploy.sh ]; then chmod +x ./server_deploy.sh; ./server_deploy.sh || { rc=$?; if [ -f storage/logs/site-update.log ]; then echo "--- site-update.log (last 40 lines) ---"; tail -n 40 storage/logs/site-update.log; fi; exit $rc; }; else echo "No deploy script found"; exit 1; fi',
                 ]);
 
             if (! $process->isSuccessful()) {
